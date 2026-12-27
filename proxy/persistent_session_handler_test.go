@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,8 +17,16 @@ import (
 
 const workspaceTestBaseURL = "http://127.0.0.1:1111/v1/exec/sessions/"
 
+// TestMain keeps the proxy and ended-session records alive across -count runs.
+// Each transaction needs a fresh key; requests inside it must reuse that key.
+var nextWorkspaceTestID atomic.Uint64
+
+func newWorkspaceTestID() string {
+	return fmt.Sprintf("psw_%024d", nextWorkspaceTestID.Add(1))
+}
+
 func TestPersistentWorkspaceHTTPContract(t *testing.T) {
-	sessionID := "psw_abcdefghijklmnopqrstuv01"
+	sessionID := newWorkspaceTestID()
 	secret := "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGH"
 	token := testutils.CreateToken("1", privateKey)
 
@@ -74,7 +84,7 @@ func TestPersistentWorkspaceHTTPContract(t *testing.T) {
 
 	foreignResponse := createWorkspaceSession(
 		t,
-		"psw_abcdefghijklmnopqrstuv02",
+		newWorkspaceTestID(),
 		"2123456789abcdefghijklmnopqrstuvwxyzABCDEFGH",
 		"terminal",
 		"ws://example.invalid/v1/exec",
@@ -88,7 +98,7 @@ func TestPersistentWorkspaceHTTPContract(t *testing.T) {
 
 	crossOriginResponse := createWorkspaceSession(
 		t,
-		"psw_abcdefghijklmnopqrstuv03",
+		newWorkspaceTestID(),
 		"3123456789abcdefghijklmnopqrstuvwxyzABCDEFGH",
 		"terminal",
 		"ws://127.0.0.1:1111/v1/exec",
@@ -137,7 +147,7 @@ func TestPersistentWorkspaceHTTPContract(t *testing.T) {
 }
 
 func TestPersistentWorkspaceWebSocketReconnectAndReplay(t *testing.T) {
-	sessionID := "psw_abcdefghijklmnopqrstuv04"
+	sessionID := newWorkspaceTestID()
 	secret := "4123456789abcdefghijklmnopqrstuvwxyzABCDEFGH"
 	clientID := "tab_abcdefghijklmnopqrstuv01"
 	token := testutils.CreateToken("1", privateKey)
