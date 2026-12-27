@@ -38,7 +38,7 @@ jobs:
           docker run --rm --entrypoint /bin/bash \
             -v "$PWD/evidence:/evidence:ro" "$BUILDER_IMAGE" \
             -lc 'go version -m /evidence/websocket-proxy-linux-amd64' >evidence/product.buildinfo
-          test "$(awk 'NR==1 {print $2}' evidence/product.buildinfo)" = go1.27.4
+          test "$(awk 'NR==1 {print $2}' evidence/product.buildinfo)" = go1.27.5
 
       - name: Verify a byte-identical second package
         id: reproduce
